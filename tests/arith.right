@@ -307,10 +307,9 @@ declare -a a=([0]="20")
 declare -a a=([0]="21")
 declare -a a=([0]="22")
 declare -a a=([0]="23")
-./arith10.sub: line 44: ((: `a[]': not a valid identifier
+./arith10.sub: line 44: ((: a[]=24 : bad array subscript (error token is "a[]=24 ")
 declare -a a=([0]="0")
-./arith10.sub: line 45: `a[]': not a valid identifier
-declare -a a=([0]="0")
+./arith10.sub: line 45: a[]=25 : bad array subscript (error token is "a[]=25 ")
 declare -a a=([0]="26")
 === assoc_expand_once set ===
 declare -a a=([0]="10")
@@ -327,10 +326,9 @@ declare -a a=([0]="20")
 declare -a a=([0]="21")
 ./arith10.sub: line 41: "": arithmetic syntax error: operand expected (error token is """")
 declare -a a=([0]="23")
-./arith10.sub: line 44: ((: `a[]': not a valid identifier
+./arith10.sub: line 44: ((: a[]=24 : bad array subscript (error token is "a[]=24 ")
 declare -a a=([0]="0")
-./arith10.sub: line 45: `a[]': not a valid identifier
-declare -a a=([0]="0")
+./arith10.sub: line 45: a[]=25 : bad array subscript (error token is "a[]=25 ")
 ./arith10.sub: line 46: "": arithmetic syntax error: operand expected (error token is """")
 == substring ==
 12

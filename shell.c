@@ -1407,7 +1407,9 @@ run_wordexp (char *words)
 	{
 	  /* Some kind of throw to top_level has occurred. */
 	case FORCE_EOF:
-	  return last_command_exit_value = 127;
+	  if (last_command_exit_value == 0)
+	    last_command_exit_value = 127;
+	  return last_command_exit_value;
 	case ERREXIT:
 	case EXITPROG:
 	case EXITBLTIN:
@@ -1486,7 +1488,9 @@ run_one_command (char *command)
 	{
 	  /* Some kind of throw to top_level has occurred. */
 	case FORCE_EOF:
-	  return last_command_exit_value = 127;
+	  if (last_command_exit_value == 0)
+	    last_command_exit_value = 127;
+	  return last_command_exit_value;
 	case ERREXIT:
 	case EXITPROG:
 	case EXITBLTIN:

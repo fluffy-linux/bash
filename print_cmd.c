@@ -448,7 +448,6 @@ indirection_level_string (void)
   char *ps4;
   char ps4_firstc[MB_LEN_MAX+1];
   size_t ps4_firstc_len, ps4_len, ineed;
-  int old;
   DECLARE_MBSTATE;
 
   ps4 = get_string_value ("PS4");
@@ -459,10 +458,9 @@ indirection_level_string (void)
   if (ps4 == 0 || *ps4 == '\0')
     return (indirection_string);
 
-  old = change_flag ('x', FLAG_OFF);
+  echo_command_at_execute = 0;		/* turn off unconditionally */
   ps4 = decode_prompt_string (ps4, 1);
-  if (old)
-    change_flag ('x', FLAG_ON);
+  echo_command_at_execute = xtrace_flag;	/* flag controlled by `set' */
 
   if (ps4 == 0 || *ps4 == '\0')
     {

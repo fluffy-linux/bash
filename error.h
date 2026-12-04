@@ -75,6 +75,10 @@ extern void err_readonly (const char *);
 
 extern void err_invalidid (const char *);
 
+/* Specific warning message functions that eventually call internal_warning. */
+
+extern void warn_badarraysub (const char *);
+
 #ifdef DEBUG
 #  define INTERNAL_DEBUG(x)	internal_debug x
 #else

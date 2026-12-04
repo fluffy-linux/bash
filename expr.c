@@ -1353,7 +1353,7 @@ readtok (void)
       if (c == '[')
 	{
 	  e = expr_skipsubscript (tp, cp);		/* XXX - was skipsubscript */
-	  if (cp[e] == ']')
+	  if (cp[e] == ']' && e > 1)	/* e == 1 means empty subscript */
 	    {
 	      cp += e + 1;
 	      c = *cp;

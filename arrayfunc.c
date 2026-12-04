@@ -1498,6 +1498,21 @@ array_variable_part (const char *s, int flags, char **subp, int *lenp)
     } \
   while (0)
 
+#define INDEX_WARNING() \
+  do \
+    { \
+      if (var) \
+	warn_badarraysub (var->name); \
+      else \
+	{ \
+	  t[-1] = '\0'; \
+	  warn_badarraysub (s); \
+	  t[-1] = '[';	/* ] */\
+	} \
+      return ((char *)NULL); \
+    } \
+  while (0)
+
 /* Return a string containing the elements in the array and subscript
    described by S.  If the subscript is * or @, obeys quoting rules akin
    to the expansion of $* and $@ including double quoting.  If RTYPE
@@ -1608,7 +1623,7 @@ array_value_internal (const char *s, int quoted, int flags, array_eltstate_t *es
 		  if (var && array_p (var))
 		    ind = array_max_index (array_cell (var)) + 1 + ind;
 		  if (ind < 0)
-		    INDEX_ERROR();
+		    INDEX_WARNING();
 		}
 	      if (estatep)
 		estatep->ind = ind;

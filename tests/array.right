@@ -51,7 +51,7 @@ declare -a f=([0]="" [1]="bdef" [2]="hello world" [3]="test" [4]="ninth element"
 ./array.tests: line 126: b[*]: bad array subscript
 this
 ./array.tests: line 129: c[-2]: bad array subscript
-./array.tests: line 130: c: bad array subscript
+./array.tests: line 130: warning: c: bad array subscript
 
 ./array.tests: line 132: d[7]: cannot assign list to array member
 ./array.tests: line 134: []=abcde: bad array subscript
@@ -799,8 +799,7 @@ declare -A A=([$'\t']="X" ["*"]="X" [" "]="X" ["@"]="X" )
 declare -A A=(["*"]="X" ["@"]="X" )
 ./array27.sub: line 76: declare: `A[]]=X': not a valid identifier
 declare -A A=(["*"]="X" ["@"]="X" )
-./array27.sub: line 81: y[]: bad array subscript
-./array27.sub: line 81: y[]: bad array subscript
+./array27.sub: line 81: ((: y[] : bad array subscript (error token is "y[] ")
 	array28.sub
 declare -a bug4=([0]="" [1]="5" [2]="" [3]="1" [4]="")
 declare -a bug=([0]="" [1]="5" [2]="" [3]="1" [4]="")

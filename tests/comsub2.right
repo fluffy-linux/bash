@@ -62,6 +62,8 @@ one two
 42
 42
 42
+Before: true
+after PS4 changed
 	comsub21.sub
 123
 123
@@ -242,13 +244,11 @@ declare -i SECONDS="0"
 declare -- x="0"
 declare -a x=([2]="a[]")
 declare -ai a=()
-./comsub27.sub: line 75: b[]: bad array subscript
-./comsub27.sub: line 75: b[]: bad array subscript
-declare -ai a=([0]="1" [1]="0" [2]="3")
+./comsub27.sub: line 75: b[]: bad array subscript (error token is "b[]")
+declare -ai a=([0]="1")
 declare -Ai a=()
-./comsub27.sub: line 85: b[]: bad array subscript
-./comsub27.sub: line 85: b[]: bad array subscript
-declare -Ai a=([3]="0" [1]="0" )
+./comsub27.sub: line 85: b[]: bad array subscript (error token is "b[]")
+declare -Ai a
 	comsub28.sub
 AAaa
 bb

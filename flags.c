@@ -86,6 +86,7 @@ int verbose_flag = 0;
 /* Non-zero means type out the command definition after reading, but
    before executing. */
 int echo_command_at_execute = 0;
+int xtrace_flag = 0;
 
 /* Non-zero means turn on the job control features. */
 int jobs_m_flag = 0;
@@ -184,7 +185,7 @@ const struct flags_alist shell_flags[] = {
   { 't', &just_one_command },
   { 'u', &unbound_vars_is_error },
   { 'v', &verbose_flag },
-  { 'x', &echo_command_at_execute },
+  { 'x', &xtrace_flag },
 
   /* New flags that control non-standard things. */
 #if 0
@@ -283,6 +284,10 @@ change_flag (int flag, int on_or_off)
     case 'v':
       echo_input_at_read = verbose_flag;
       break;
+
+    case 'x':
+      echo_command_at_execute = xtrace_flag;
+      break;
     }
 
   return (old_value);
@@ -340,7 +345,7 @@ reset_shell_flags (void)
   mark_modified_vars = disallow_filename_globbing = 0;
   place_keywords_in_env = read_but_dont_execute = just_one_command = 0;
   noclobber = unbound_vars_is_error = 0;
-  echo_command_at_execute = jobs_m_flag = forced_interactive = 0;
+  jobs_m_flag = forced_interactive = 0;
   no_symbolic_links = 0;
   privileged_mode = pipefail_opt = 0;
 
@@ -348,6 +353,7 @@ reset_shell_flags (void)
 
   exit_immediately_on_error = errexit_flag = 0;
   echo_input_at_read = verbose_flag = 0;
+  echo_command_at_execute = xtrace_flag = 0;
 
   hashing_enabled = interactive_comments = 1;
 

@@ -69,6 +69,7 @@ extern int errno;
 #define FEVAL_REGFILE		0x080
 #define FEVAL_NOPUSHARGS	0x100
 #define FEVAL_RETRY		0x200
+#define FEVAL_CHECKEXEC		0x400
 
 /* How many `levels' of sourced files we have. */
 int sourcelevel = 0;

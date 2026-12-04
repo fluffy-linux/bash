@@ -13548,8 +13548,8 @@ lib/readline/util.c,lib/readline/rlprivate.h
 	- _rl_abort_internal: now a void function with noreturn attribute;
 	  changed callers to accommodate
 
-				   11/06
-				   -----
+				   11/6
+				   ----
 variables.c,builtins/hash.def
 	- in a restricted shell, disallow `hash -p' and assigning to BASH_CMDS.
 	  Report from https://savannah.gnu.org/bugs/index.php?68870
@@ -13597,3 +13597,53 @@ builtins/evalstring.c
 	  since that is when we set it and we don't want to stomp on a
 	  previous unwind-protect frame
 	  Report from Константин Адзер <adzerki@gmail.com>
+
+				   12/2
+				   ----
+shell.c
+	- run_one_command,run_wordexp: if we longjmp with FORCE_EOF, honor
+	  the caller's setting of last_command_exit_value, setting it to
+	  127 only if it's 0
+	  From a report by Ilya Zakharevich <nospam-abuse@ilyaz.org>
+
+				   12/3
+				   ----
+expr.c
+	- readtok: if expr_skipsubscript finds an empty subscript, make it an
+	  evaluation error with a `bad subscipt' error message to be
+	  consistent with other expansions
+	  From a report by Ilya Zakharevich <nospam-abuse@ilyaz.org>
+
+arrayfunc.c
+	- INDEX_WARNING: like INDEX_ERROR, but prints a warning message
+	- array_value_internal: if we have a subscript to an indexed array
+	  that evaluates to < 0, even after offsetting it by the highest
+	  used index, print a warning message instead of an error message,
+	  and continue to return NULL. The return is consistent with other
+	  unset indices.
+	  From a report by Ilya Zakharevich <nospam-abuse@ilyaz.org>
+
+flags.c
+	- xtrace_flag: split the value controlled by set -x from the actual
+	  variable used by the rest of the code (echo_command_at_execute)
+	  so we can change it and then restore it to the right value, like
+	  echo_command_at_read/verbose_flag
+
+print_cmd.c
+	- indirection_level_string: when expanding $PS4, turn off
+	  echo_command_at_execute unconditionally, so commands executed while
+	  expanding $PS4 are still not traced, then set it to xtrace_flag,
+	  since a `set' command in a nofork comsub could have changed it
+	  Report from Stephane Chazelas <stephane@chazelas.org>
+
+				   12/4
+				   ----
+lib/readline/display.c
+	- update_line: if horizontal scrolling is on, the line can end before
+	  the loop that finds nls and ols, since the entire local prompt string
+	  plus line contents may have caused horizontal scrolling, and
+	  newchars will never exceed local_prompt_len because the line ends.
+	  When that happens, newchars will never increment and the loop will
+	  not complete. Break out if we hit the end of either the new or old
+	  lines
+	  Report and patch from Sol Yin <sol@solyin.com>

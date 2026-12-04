@@ -145,6 +145,9 @@ echo $(( ${ echo 24 + 18; }))
 echo $(( ${ echo 14 + 18; }+ 10))
 echo ${ echo $(( 24+18 )); }
 
+# report against bash-5.3 about PS4/xtrace/comsub interaction
+PS4='Before: ${ set +o xtrace; PS4="After: "; }' ${THIS_SH} -x -c 'true; echo "after PS4 changed"'
+
 # alias expansion and nested funsubs in other constructs
 test_runsub ./comsub21.sub
 test_runsub ./comsub22.sub

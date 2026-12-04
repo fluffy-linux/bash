@@ -441,6 +441,12 @@ err_badarraysub (const char *s)
 {
   report_error ("%s: %s", s, _(bash_badsub_errmsg));
 }
+
+void
+warn_badarraysub (const char *s)
+{
+  internal_warning ("%s: %s", s, _(bash_badsub_errmsg));
+}
 #endif
 
 void
