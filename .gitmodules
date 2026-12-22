@@ -1,3 +1,0 @@
-[submodule "lib/readline"]
-	path = lib/readline
-	url = ../readline.git
