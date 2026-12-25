@@ -91,7 +91,8 @@
 /* Default interactive shell startup file. */
 #define DEFAULT_BASHRC "~/.bashrc"
 
-/* System-wide .bashrc file for interactive shells. */
+/* System-wide .bashrc file for interactive shells, or a search list of them
+   as SYS_PROFILE may be. */
 /* #define SYS_BASHRC "/etc/bash.bashrc" */
 
 /* System-wide .bash_logout for login shells. */

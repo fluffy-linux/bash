@@ -1114,18 +1114,25 @@ execute_env_file (char *env_file)
     }
 }
 
+/* Execute every existing file of the search list FILES, in order. */
+static void
+execute_system_files (const char *files)
+{
+  char **found;
+  int i;
+
+  found = shell_glob_path (files);
+  for (i = 0; found && found[i]; i++)
+    maybe_execute_file (found[i], 1);
+  if (found)
+    strvec_dispose (found);
+}
+
 /* Execute /etc/profile and one of the personal login shell initialization files. */
 static void
 execute_profile_file (void)
 {
-  char **profiles;
-  int i;
-
-  profiles = shell_glob_path (SYS_PROFILE);
-  for (i = 0; profiles && profiles[i]; i++)
-    maybe_execute_file (profiles[i], 1);
-  if (profiles)
-    strvec_dispose (profiles);
+  execute_system_files (SYS_PROFILE);
 
   if (act_like_sh)	/* sh */
     maybe_execute_file ("~/.profile", 1);
@@ -1141,7 +1148,7 @@ execute_bashrc_file (void)
 #  if defined (__OPENNT)
   maybe_execute_file (_prefixInstallPath(SYS_BASHRC, NULL, 0), 1);
 #  else
-  maybe_execute_file (SYS_BASHRC, 1);
+  execute_system_files (SYS_BASHRC);
 #  endif
 #endif
 
