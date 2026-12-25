@@ -761,15 +761,22 @@ int hostname_list_initialized = 0;
 static void
 initialize_hostname_list (void)
 {
-  char *temp;
+  char *temp, **files;
+  int i;
 
   temp = get_string_value ("HOSTFILE");
   if (temp == 0)
     temp = get_string_value ("hostname_completion_file");
-  if (temp == 0)
-    temp = DEFAULT_HOSTS_FILE;
-
-  snarf_hosts_from_file (temp);
+  if (temp)
+    snarf_hosts_from_file (temp);
+  else
+    {
+      files = shell_glob_path (DEFAULT_HOSTS_FILE);
+      for (i = 0; files && files[i]; i++)
+	snarf_hosts_from_file (files[i]);
+      if (files)
+	strvec_dispose (files);
+    }
 
   if (hostname_list)
     hostname_list_initialized++;

@@ -21,8 +21,10 @@
 #if !defined (_PATHNAMES_H_)
 #define _PATHNAMES_H_
 
-/* The default file for hostname completion. */
+/* The default file for hostname completion, or a search list of them. */
+#if !defined (DEFAULT_HOSTS_FILE)
 #define DEFAULT_HOSTS_FILE "/etc/hosts"
+#endif
 
 /* The default login shell startup file. */
 #if !defined (SYS_PROFILE)
