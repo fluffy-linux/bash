@@ -643,6 +643,8 @@ initialize_readline (void)
     posix_readline_initialize (1);
 #endif
 
+  rl_pre_input_hook = bash_event_hook;
+
   bash_readline_initialized = 1;
 }
 
