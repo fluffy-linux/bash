@@ -449,11 +449,11 @@ throw_to_top_level (void)
   reset_parser ();
 
 #if defined (READLINE)
-  if (interactive)
+  if (interactive && line_editor)
     {
-      if (RL_ISSTATE (RL_STATE_SIGHANDLER) == 0)
-	rl_cleanup_after_signal ();
-      bashline_reset ();
+      if (LINE_EDITOR_ISSTATE (RL_STATE_SIGHANDLER) == 0)
+	(*line_editor->cleanup_after_signal) ();
+      (*line_editor->reset) ();
     }
       
 #endif /* READLINE */
@@ -562,7 +562,7 @@ termsig_sighandler (int sig)
 #if defined (HISTORY)
       /* XXX - will inhibit history file being written */
 #  if defined (READLINE)
-      if (interactive_shell == 0 || interactive == 0 || (sig != SIGHUP && sig != SIGTERM) || no_line_editing || (RL_ISSTATE (RL_STATE_READCMD) == 0))
+      if (interactive_shell == 0 || interactive == 0 || (sig != SIGHUP && sig != SIGTERM) || no_line_editing || (LINE_EDITOR_ISSTATE (RL_STATE_READCMD) == 0))
 #  endif
         history_lines_this_session = 0;
 #endif
@@ -577,10 +577,10 @@ termsig_sighandler (int sig)
      need to set this no matter what the signal is; the check for
      RL_STATE_TERMPREPPED is to handle the cases where we get a terminating
      signal that readline *doesn't* handle while readline is executing. */
-  if (RL_ISSTATE (RL_STATE_SIGHANDLER) || RL_ISSTATE (RL_STATE_TERMPREPPED))
-    bashline_set_event_hook ();
-  else if (RL_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING))
-    bashline_set_event_hook ();
+  if (LINE_EDITOR_ISSTATE (RL_STATE_SIGHANDLER) || LINE_EDITOR_ISSTATE (RL_STATE_TERMPREPPED))
+    (*line_editor->set_event_hook) ();
+  else if (LINE_EDITOR_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING))
+    (*line_editor->set_event_hook) ();
 #endif
 
   SIGRETURN (0);
@@ -729,10 +729,10 @@ sigint_sighandler (int sig)
   /* Set the event hook so readline will call it after the signal handlers
      finish executing, so if this interrupted character input we can get
      quick response. */
-  else if (RL_ISSTATE (RL_STATE_SIGHANDLER))
-    bashline_set_event_hook ();
-  else if (RL_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING))
-    bashline_set_event_hook ();
+  else if (LINE_EDITOR_ISSTATE (RL_STATE_SIGHANDLER))
+    (*line_editor->set_event_hook) ();
+  else if (LINE_EDITOR_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING))
+    (*line_editor->set_event_hook) ();
 #endif
 
   SIGRETURN (0);

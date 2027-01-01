@@ -77,6 +77,7 @@
 #include "builtins/common.h"
 
 #if defined (READLINE)
+# include "bashline.h"
 # include <readline/readline.h>
 #endif
 
@@ -3291,7 +3292,7 @@ if (job == NO_JOB)
 	       can handle window size changes during programmable completion,
 	       traps while readline is active, or a command bound using
 	       `bind -x'. */
-	    if (RL_ISSTATE(RL_STATE_COMPLETING|RL_STATE_DISPATCHING|RL_STATE_TERMPREPPED) != 0)
+	    if (LINE_EDITOR_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING|RL_STATE_TERMPREPPED) != 0)
 	      {
 		if (check_window_size)
 		  get_new_window_size (0, (int *)0, (int *)0);
@@ -3908,7 +3909,7 @@ start_job (int job, int foreground)
 #if defined (READLINE)
       /* Don't fetch the terminal attributes if we're doing this from a key
          binding or programmable completion. */
-      if (RL_ISSTATE(RL_STATE_COMPLETING|RL_STATE_DISPATCHING|RL_STATE_TERMPREPPED) == 0)
+      if (LINE_EDITOR_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING|RL_STATE_TERMPREPPED) == 0)
 #endif
 	get_tty_state ();
       save_stty = shell_tty_info;

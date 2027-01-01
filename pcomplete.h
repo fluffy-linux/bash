@@ -147,6 +147,9 @@ extern ITEMLIST it_variables;
 extern COMPSPEC *pcomp_curcs;
 extern const char *pcomp_curcmd;
 
+/* Function from bashlineload.c */
+extern void completions_changed (unsigned long);
+
 /* Functions from pcomplib.c */
 extern COMPSPEC *compspec_create (void);
 extern void compspec_dispose (COMPSPEC *);
@@ -166,7 +169,7 @@ extern COMPSPEC *progcomp_search (const char *);
 extern void progcomp_walk (hash_wfunc *);
 
 /* Functions from pcomplete.c */
-extern void set_itemlist_dirty (ITEMLIST *);
+extern void pcomp_names_changed (unsigned long);
 
 extern STRINGLIST *completions_to_stringlist (char **);
 

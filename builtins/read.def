@@ -101,7 +101,6 @@ $END
 
 #if defined (READLINE)
 #include "../bashline.h"
-#include <readline/readline.h>
 #endif
 
 #include "input.h"
@@ -119,15 +118,6 @@ struct ttsave
   TTYSTRUCT attrs;
 };
 
-#if defined (READLINE)
-static void uw_reset_attempted_completion_function (void *);
-static int set_itext (void);
-static char *edit_line (char *, char *, int, int);
-static void set_eol_delim (int);
-static void reset_eol_delim (void *);
-static void set_readline_timeout (sh_timer *t, time_t, long);
-static void uw_bashline_reset_event_hook (void *);
-#endif
 static SHELL_VAR *bind_read_variable (char *, char *, int);
 #if defined (HANDLE_MULTIBYTE)
 static int read_mbchar (int, char *, int, int, int, int);
@@ -167,7 +157,8 @@ reset_timeout (void)
   if (read_timeout)
     shtimer_clear (read_timeout);
 #if defined (READLINE)
-  rl_clear_timeout ();
+  if (line_editor)
+    (*line_editor->set_timeout) (0, 0);
 #endif
   read_timeout = 0;
 }
@@ -200,21 +191,6 @@ read_builtin_timeout (int fd)
   return (shtimer_alrm (read_timeout));
 #endif
 }
-
-#if defined (READLINE)
-void
-reset_rl_instream (FILE *save_instream)
-{
-  fclose (rl_instream);
-  rl_instream = save_instream;
-}
-
-void
-uw_reset_rl_instream (void *fp)
-{
-  reset_rl_instream (fp);
-}
-#endif
 
 /* Read the value of the shell variables whose names follow.
    The reading is done from the current input stream, whatever
@@ -254,7 +230,7 @@ read_builtin (WORD_LIST *list)
 #if defined (READLINE)
   char *rlbuf, *itext;
   int rlind;
-  FILE *save_instream;
+  void *editor_state;
 #endif
 
   USE_VAR(size);
@@ -496,6 +472,8 @@ read_builtin (WORD_LIST *list)
     }
 
 #if defined (READLINE)
+  if (edit && load_line_editor () == 0)
+    edit = 0;
   if (edit)
     add_unwind_protect (xfree, rlbuf);
 #endif
@@ -557,7 +535,11 @@ read_builtin (WORD_LIST *list)
       add_unwind_protect (uw_reset_timeout, NULL);
 #if defined (READLINE)
       if (edit)
-	set_readline_timeout (read_timeout, tmsec, tmusec);
+	{
+	  read_timeout->tmout.tv_sec = tmsec;
+	  read_timeout->tmout.tv_usec = tmusec;
+	  (*line_editor->set_timeout) (tmsec, tmusec);
+	}
       else
 #endif
       shtimer_set (read_timeout, tmsec, tmusec);
@@ -568,23 +550,7 @@ read_builtin (WORD_LIST *list)
      thing to readline or the tty. */
   if (nchars > 0 || delim != '\n')
     {
-#if defined (READLINE)
-      if (edit)
-	{
-	  if (nchars > 0)
-	    {
-	      unwind_protect_int (rl_num_chars_to_read);
-	      rl_num_chars_to_read = nchars;
-	    }
-	  if (delim != '\n')
-	    {
-	      set_eol_delim (delim);
-	      add_unwind_protect (reset_eol_delim, NULL);
-	    }
-	}
-      else
-#endif
-      if (input_is_tty)
+      if (input_is_tty && edit == 0)
 	{
 	  /* ttsave() */
 	  termsave.fd = fd;
@@ -620,13 +586,12 @@ read_builtin (WORD_LIST *list)
     }
 
 #if defined (READLINE)
-  save_instream = 0;
-  if (edit && fd != 0)
+  if (edit)
     {
       int fd2;
-      FILE *fp2;
+      FILE *fp2 = 0;
 
-      if ((fd2 = dup (fd)) < 0 || (fp2 = fdopen (fd2, "r")) == 0)
+      if (fd != 0 && ((fd2 = dup (fd)) < 0 || (fp2 = fdopen (fd2, "r")) == 0))
 	{
 	  builtin_error ("%d: %s", fd, strerror (errno));
 	  if (fd2 >= 0)
@@ -637,20 +602,10 @@ read_builtin (WORD_LIST *list)
 	  return (EXECUTION_FAILURE);
 	}
 
-      if (bash_readline_initialized == 0)
-	initialize_readline ();
-
-      save_instream = rl_instream;
-      rl_instream = fp2;
-      add_unwind_protect (uw_reset_rl_instream, save_instream);
-
-      fd = fd2;
-    }
-
-  if (edit)
-    {
-      add_unwind_protect (uw_reset_attempted_completion_function, NULL);
-      add_unwind_protect (uw_bashline_reset_event_hook, NULL);
+      editor_state = (*line_editor->begin_read) (fp2, nchars, delim);
+      add_unwind_protect (line_editor->end_read, editor_state);
+      if (fp2)
+	fd = fd2;
     }
 #endif
 
@@ -695,7 +650,7 @@ read_builtin (WORD_LIST *list)
 	  if (rlbuf == 0)
 	    {
 	      reading = 1;
-	      rlbuf = edit_line (prompt ? prompt : "", itext, delim, use_bash_completion);
+	      rlbuf = (*line_editor->read_line) (prompt ? prompt : "", itext, delim, use_bash_completion);
 	      reading = 0;
 	      rlind = 0;
 	    }
@@ -918,17 +873,7 @@ add_char:
 
   if (nchars > 0 || delim != '\n')
     {
-#if defined (READLINE)
-      if (edit)
-	{
-	  if (nchars > 0)
-	    rl_num_chars_to_read = 0;
-	  if (delim != '\n')
-	    reset_eol_delim (NULL);
-	}
-      else
-#endif
-      if (input_is_tty)
+      if (input_is_tty && edit == 0)
 	ttyrestore (&termsave);
     }
   else if (silent)
@@ -938,8 +883,8 @@ add_char:
     zsyncfd (fd);
 
 #if defined (READLINE)
-  if (save_instream)
-    reset_rl_instream (save_instream);
+  if (edit)
+    (*line_editor->end_read) (editor_state);
 #endif
 
   discard_unwind_frame ("read_builtin");
@@ -1248,147 +1193,3 @@ read_tty_modified (void)
 {
   return (tty_modified);
 }
-
-#if defined (READLINE)
-static rl_completion_func_t *old_attempted_completion_function = 0;
-static rl_hook_func_t *old_startup_hook;
-static char *deftext;
-
-static void
-uw_reset_attempted_completion_function (void *cp)
-{
-  if (rl_attempted_completion_function == 0 && old_attempted_completion_function)
-    rl_attempted_completion_function = old_attempted_completion_function;
-}
-
-static void
-uw_bashline_reset_event_hook (void *ignore)
-{
-  bashline_reset_event_hook ();
-}
-
-static int
-set_itext (void)
-{
-  int r1, r2;
-
-  r1 = r2 = 0;
-  if (old_startup_hook)
-    r1 = (*old_startup_hook) ();
-  if (deftext)
-    {
-      r2 = rl_insert_text (deftext);
-      deftext = (char *)NULL;
-      rl_startup_hook = old_startup_hook;
-      old_startup_hook = (rl_hook_func_t *)NULL;
-    }
-  return (r1 || r2);
-}
-
-static char *
-edit_line (char *p, char *itext, int delim, int keep_completion_func)
-{
-  char *ret;
-  size_t len;
-
-  if (bash_readline_initialized == 0)
-    initialize_readline ();
-
-  old_attempted_completion_function = rl_attempted_completion_function;
-  /* If we don't indicate that we want to keep the attempted completion
-     function, reset it so we use the default readline word completion. */
-  if (keep_completion_func == 0)
-    rl_attempted_completion_function = (rl_completion_func_t *)NULL;
-  bashline_set_event_hook ();
-  if (itext)
-    {
-      old_startup_hook = rl_startup_hook;
-      rl_startup_hook = set_itext;
-      deftext = itext;
-    }
-
-  ret = readline (p);
-
-  if (keep_completion_func == 0)
-    rl_attempted_completion_function = old_attempted_completion_function;
-  old_attempted_completion_function = (rl_completion_func_t *)NULL;
-  bashline_reset_event_hook ();
-
-  if (ret == 0)
-    {
-      if (RL_ISSTATE (RL_STATE_TIMEOUT))
-	{
-	  sigalrm (SIGALRM);		/* simulate receiving SIGALRM */
-	  check_read_timeout ();
-	}
-      return ret;
-    }
-
-  len = strlen (ret);
-  ret = (char *)xrealloc (ret, len + 2);
-  if (delim > 0)
-    ret[len++] = delim;
-  ret[len] = '\0';
-  return ret;
-}
-
-static void
-set_readline_timeout (sh_timer *t, time_t sec, long usec)
-{
-  t->tmout.tv_sec = sec;
-  t->tmout.tv_usec = usec;
-  rl_set_timeout (sec, usec);
-}
-
-static int old_delim_ctype;
-static rl_command_func_t *old_delim_func;
-static int old_newline_ctype;
-static rl_command_func_t *old_newline_func;
-
-static int delim_char;
-
-static void
-set_eol_delim (int c)
-{
-  Keymap cmap;
-
-  if (bash_readline_initialized == 0)
-    initialize_readline ();
-  cmap = rl_get_keymap ();
-
-  /* Save the old newline binding and change it to self-insert */
-  old_newline_ctype = cmap[RETURN].type;
-  old_newline_func =  cmap[RETURN].function;
-  cmap[RETURN].type = ISFUNC;
-  cmap[RETURN].function = rl_insert;
-
-  /* Save any binding to the delimiter and bind the delimiter to accept-line */
-  if (c >= 0)
-    {
-      old_delim_ctype = cmap[c].type;
-      old_delim_func = cmap[c].function;
-
-      cmap[c].type = ISFUNC;
-      cmap[c].function = rl_newline;
-    }
-
-  delim_char = c;
-}
-
-static void
-reset_eol_delim (void *ignore)
-{
-  Keymap cmap;
-
-  cmap = rl_get_keymap ();
-
-  cmap[RETURN].type = old_newline_ctype;
-  cmap[RETURN].function = old_newline_func;
-
-  if (delim_char >= 0)
-    {
-      cmap[delim_char].type = old_delim_ctype;
-      cmap[delim_char].function = old_delim_func;
-    }
-}
-#endif

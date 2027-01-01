@@ -197,9 +197,7 @@ enable_builtin (WORD_LIST *list)
       if (result != EXECUTION_SUCCESS)
 	result = EXECUTION_FAILURE;	/* normalize return value */
 #if defined (PROGRAMMABLE_COMPLETION)
-      set_itemlist_dirty (&it_builtins);
-      set_itemlist_dirty (&it_enabled);
-      set_itemlist_dirty (&it_disabled);
+      completions_changed (CA_BUILTIN|CA_ENABLED|CA_DISABLED);
 #endif
     }
 #endif
@@ -214,9 +212,7 @@ enable_builtin (WORD_LIST *list)
 	  list = list->next;
 	}
 #if defined (PROGRAMMABLE_COMPLETION)
-      set_itemlist_dirty (&it_builtins);
-      set_itemlist_dirty (&it_enabled);
-      set_itemlist_dirty (&it_disabled);
+      completions_changed (CA_BUILTIN|CA_ENABLED|CA_DISABLED);
 #endif
     }
 #endif
@@ -249,9 +245,7 @@ enable_builtin (WORD_LIST *list)
 	      if (r == EXECUTION_SUCCESS)
 		opt = r;
 #if defined (PROGRAMMABLE_COMPLETION)
-	      set_itemlist_dirty (&it_builtins);
-	      set_itemlist_dirty (&it_enabled);
-	      set_itemlist_dirty (&it_disabled);
+	      completions_changed (CA_BUILTIN|CA_ENABLED|CA_DISABLED);
 #endif
 	    }
 #endif
@@ -318,8 +312,7 @@ enable_shell_command (char *name, int disable_p)
     b->flags |= BUILTIN_ENABLED;
 
 #if defined (PROGRAMMABLE_COMPLETION)
-  set_itemlist_dirty (&it_enabled);
-  set_itemlist_dirty (&it_disabled);
+  completions_changed (CA_ENABLED|CA_DISABLED);
 #endif
 
   return (EXECUTION_SUCCESS);

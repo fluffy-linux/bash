@@ -145,12 +145,6 @@ static int compgen_compspec = 0;	/* are we generating completions for compgen? *
 static int progcomp_debug = 0;
 #endif
 
-int prog_completion_enabled = 1;
-
-#ifdef ALIAS
-int progcomp_alias = 0;	/* unavailable to user code for now */
-#endif
-
 /* These are used to manage the arrays of strings for possible completions. */
 ITEMLIST it_aliases = { 0, it_init_aliases, (STRINGLIST *)0 };
 ITEMLIST it_arrayvars  = { LIST_DYNAMIC, it_init_arrayvars, (STRINGLIST *)0 };
@@ -208,10 +202,20 @@ debug_printf (const char *format, ...)
 
 /* Functions to manage the item lists */
 
+/* The names of some actions have changed (completions_changed). */
 void
-set_itemlist_dirty (ITEMLIST *it)
+pcomp_names_changed (unsigned long actions)
 {
-  it->flags |= LIST_DIRTY;
+  if (actions & CA_ALIAS)
+    it_aliases.flags |= LIST_DIRTY;
+  if (actions & CA_BUILTIN)
+    it_builtins.flags |= LIST_DIRTY;
+  if (actions & CA_DISABLED)
+    it_disabled.flags |= LIST_DIRTY;
+  if (actions & CA_ENABLED)
+    it_enabled.flags |= LIST_DIRTY;
+  if (actions & CA_FUNCTION)
+    it_functions.flags |= LIST_DIRTY;
 }
 
 void

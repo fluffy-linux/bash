@@ -1655,37 +1655,18 @@ int current_readline_line_index = 0;
 static int
 yy_readline_get (void)
 {
-  SigHandler *old_sigint;
   size_t line_len;
   unsigned char c;
 
   if (current_readline_line == 0)
     {
-      if (bash_readline_initialized == 0)
-	initialize_readline ();
-
 #if defined (JOB_CONTROL)
       if (job_control)
 	give_terminal_to (shell_pgrp, 0);
 #endif /* JOB_CONTROL */
 
-      old_sigint = IMPOSSIBLE_TRAP_HANDLER;
-      if (signal_is_ignored (SIGINT) == 0)
-	{
-	  rl_clear_signals ();		/* reset to known state, usually a no-op */
-	  old_sigint = (SigHandler *)set_signal_handler (SIGINT, sigint_sighandler);
-	}
-
-      sh_unset_nodelay_mode (fileno (rl_instream));	/* just in case */
-      current_readline_line = readline (current_readline_prompt ?
-      					  current_readline_prompt : "");
-
-      CHECK_TERMSIG;
-      if (signal_is_ignored (SIGINT) == 0)
-	{
-	  if (old_sigint != IMPOSSIBLE_TRAP_HANDLER)
-	    set_signal_handler (SIGINT, old_sigint);
-	}
+      current_readline_line = (*line_editor->read_command) (current_readline_prompt ?
+							     current_readline_prompt : "");
 
 #if 0
       /* Reset the prompt to the decoded value of prompt_string_pointer. */

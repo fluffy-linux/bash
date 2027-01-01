@@ -334,6 +334,9 @@ getopts.o: getopts.def
 reserved.o: reserved.def
 complete.o: complete.def
 
+# These two are linked not into bash but into the library with line editing.
+bind.o complete.o: private LOCAL_CFLAGS += @SHOBJ_CFLAGS@
+
 # C files
 bashgetopt.o: ../config.h $(topdir)/bashansi.h $(BASHINCDIR)/ansi_stdlib.h
 bashgetopt.o: $(topdir)/shell.h $(topdir)/syntax.h $(topdir)/bashjmp.h

@@ -39,6 +39,7 @@
 #include <tilde/tilde.h>
 
 #if defined (READLINE)
+# include "bashline.h"
 # include <readline/readline.h>
 #endif
 
@@ -92,7 +93,7 @@ time_to_check_mail (void)
   intmax_t seconds;
 
 #if defined (READLINE)
-  if (RL_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING))
+  if (LINE_EDITOR_ISSTATE (RL_STATE_COMPLETING|RL_STATE_DISPATCHING))
     return (0);
 #endif
 

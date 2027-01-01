@@ -597,7 +597,9 @@ then
 fi
 
 TILDE_LIB=-ltilde
+LINE_EDITOR=
 if test $opt_readline = yes; then
+	LINE_EDITOR=libbash-readline.so
 	AC_DEFINE(READLINE)
 	if test "$opt_with_installed_readline" != "no" ; then
 		case "$opt_with_installed_readline" in
@@ -641,37 +643,19 @@ if test $opt_history = yes || test $opt_bang_history = yes; then
 	if test $opt_bang_history = yes; then
 		AC_DEFINE(BANG_HISTORY)
 	fi
- 	if test "$opt_with_installed_readline" != "no"; then
-		HIST_LIBDIR=$RL_LIBDIR
-		HISTORY_DEP=
-		HISTORY_LIB=-lhistory
-		case "$opt_with_installed_readline" in
-		yes)	RL_INCLUDE= ;;
-		*)	case "$RL_INCLUDEDIR" in
-			/usr/include)	;;
-			*)		RL_INCLUDE='-I${RL_INCLUDEDIR}' ;;
-			esac
-			;;
-		esac
-	else
-		HIST_LIBDIR='$(dot)/$(LIBSUBDIR)/readline'
-		HISTORY_DEP='$(HISTORY_LIBRARY)'
-		# for dependencies
-		HIST_INCLUDEDIR='$(HIST_LIBDIR)'
-		# section for OS versions that ship an older version of
-		# readline as a standard dynamic library and don't allow a
-		# static version specified as -llibname to override the
-		# dynamic version
-		case "${host_os}" in
-		darwin[[89]]*|darwin10*) HISTORY_LIB='${HISTORY_LIBRARY}' ;;
-		*)		HISTORY_LIB=-lhistory ;;
-		esac
-	fi
+	# always the private version, linked into bash, as a shell without
+	# line editing has a history too
+	HIST_LIBDIR='$(dot)/$(LIBSUBDIR)/readline'
+	HISTORY_DEP='$(HISTORY_LIBRARY)'
+	# for dependencies
+	HIST_INCLUDEDIR='$(HIST_LIBDIR)'
+	HISTORY_LIB='$(HISTORY_LIBRARY)'
 else
 	HIST_LIBDIR='$(dot)/$(LIBSUBDIR)/readline'
 	HISTORY_LIB= HISTORY_DEP=
 	HIST_INCLUDEDIR=
 fi
+AC_SUBST(LINE_EDITOR)
 AC_SUBST(READLINE_LIB)
 AC_SUBST(READLINE_DEP)
 AC_SUBST(RL_LIBDIR)

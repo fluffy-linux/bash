@@ -43,7 +43,6 @@ $PRODUCES set.c
 #if defined (READLINE)
 #  include "../input.h"
 #  include "../bashline.h"
-#  include <readline/readline.h>
 #endif
 
 #if defined (HISTORY)
@@ -418,6 +417,8 @@ set_posix_mode (int on_or_off, char *option_name)
 
 #if defined (READLINE)
 /* Magic.  This code `knows' how readline handles rl_editing_mode. */
+#define EDITING_MODE	(line_editor ? *line_editor->editing_mode : 1)
+
 static int
 set_edit_mode (int on_or_off, char *option_name)
 {
@@ -425,7 +426,10 @@ set_edit_mode (int on_or_off, char *option_name)
 
   if (on_or_off == FLAG_ON)
     {
-      rl_variable_bind ("editing-mode", option_name);
+      if (load_line_editor () == 0)
+	return 0;
+
+      (*line_editor->variable_bind) ("editing-mode", option_name);
 
       if (interactive && command_execution_string == 0)
 	with_input_from_stdin ();
@@ -433,7 +437,7 @@ set_edit_mode (int on_or_off, char *option_name)
     }
   else
     {
-      isemacs = rl_editing_mode == 1;
+      isemacs = EDITING_MODE == 1;
       if ((isemacs && *option_name == 'e') || (!isemacs && *option_name == 'v'))
 	{
 	  if (interactive && command_execution_string == 0)
@@ -447,8 +451,8 @@ set_edit_mode (int on_or_off, char *option_name)
 static int
 get_edit_mode (char *name)
 {
-  return (*name == 'e' ? no_line_editing == 0 && rl_editing_mode == 1
-		       : no_line_editing == 0 && rl_editing_mode == 0);
+  return (*name == 'e' ? no_line_editing == 0 && EDITING_MODE == 1
+		       : no_line_editing == 0 && EDITING_MODE == 0);
 }
 #endif /* READLINE */
 

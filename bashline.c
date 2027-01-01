@@ -275,45 +275,6 @@ static int bash_vi_complete (int, int);
 #endif
 static int emacs_edit_and_execute_command (int, int);
 
-/* Non-zero once initialize_readline () has been called. */
-int bash_readline_initialized = 0;
-
-/* If non-zero, we do hostname completion, breaking words at `@' and
-   trying to complete the stuff after the `@' from our own internal
-   host list. */
-int perform_hostname_completion = 1;
-
-/* If non-zero, we don't do command completion on an empty line. */
-int no_empty_command_completion;
-
-/* Set FORCE_FIGNORE if you want to honor FIGNORE even if it ignores the
-   only possible matches.  Set to 0 if you want to match filenames if they
-   are the only possible matches, even if FIGNORE says to. */
-int force_fignore = 1;
-
-/* Perform spelling correction on directory names during word completion */
-int dircomplete_spelling = 0;
-
-/* Expand directory names during word/filename completion. */
-#if DIRCOMPLETE_EXPAND_DEFAULT
-int dircomplete_expand = 1;
-int dircomplete_expand_relpath = 1;
-#else
-int dircomplete_expand = 0;
-int dircomplete_expand_relpath = 0;
-#endif
-
-/* When non-zero, perform `normal' shell quoting on completed filenames
-   even when the completed name contains a directory name with a shell
-   variable reference, so dollar signs in a filename get quoted appropriately.
-   Set to zero to remove dollar sign (and braces or parens as needed) from
-   the set of characters that will be quoted. */
-int complete_fullquote = 1;
-
-static char *bash_completer_word_break_characters = " \t\n\"'@><=;|&(:";
-static char *bash_nohostname_word_break_characters = " \t\n\"'><=;|&(:";
-/* )) */
-
 static const char *default_filename_quote_characters = " \t\n\\\"'@<>=;|&()#$`?*[!:{~";	/*}*/
 static char *custom_filename_quote_characters = 0;
 static char filename_bstab[256];
@@ -364,86 +325,6 @@ posix_readline_initialize (int on_or_off)
         rl_bind_key_in_map (CTRL ('I'), vi_tab_binding, vi_insertion_keymap);
     }
 #endif
-}
-
-void
-reset_completer_word_break_chars (void)
-{
-  rl_completer_word_break_characters = perform_hostname_completion ? savestring (bash_completer_word_break_characters) : savestring (bash_nohostname_word_break_characters);
-}
-
-/* When this function returns, rl_completer_word_break_characters points to
-   dynamically allocated memory. */
-int
-enable_hostname_completion (int on_or_off)
-{
-  int old_value;
-  char *nv, *nval;
-  const char *at;
-
-  old_value = perform_hostname_completion;
-
-  if (on_or_off)
-    {
-      perform_hostname_completion = 1;
-      rl_special_prefixes = "$@";
-    }
-  else
-    {
-      perform_hostname_completion = 0;
-      rl_special_prefixes = "$";
-    }
-
-  /* Now we need to figure out how to appropriately modify and assign
-     rl_completer_word_break_characters depending on whether we want
-     hostname completion on or off. */
-
-  /* If this is the first time this has been called
-     (bash_readline_initialized == 0), use the sames values as before, but
-     allocate new memory for rl_completer_word_break_characters. */
-
-  if (bash_readline_initialized == 0 &&
-      (rl_completer_word_break_characters == 0 || 
-       rl_completer_word_break_characters == rl_basic_word_break_characters))
-    {
-      if (on_or_off)
-	rl_completer_word_break_characters = savestring (bash_completer_word_break_characters);
-      else
-	rl_completer_word_break_characters = savestring (bash_nohostname_word_break_characters);
-    }
-  else
-    {
-      /* See if we have anything to do. */
-      at = strchr (rl_completer_word_break_characters, '@');
-      if ((at == 0 && on_or_off == 0) || (at != 0 && on_or_off != 0))
-        return old_value;
-
-      /* We have something to do.  Do it. */
-      nval = (char *)xmalloc (strlen (rl_completer_word_break_characters) + 1 + on_or_off);
-
-      if (on_or_off == 0)
-	{
-	  /* Turn it off -- just remove `@' from word break chars.  We want
-	     to remove all occurrences of `@' from the char list, so we loop
-	     rather than just copy the rest of the list over AT. */
-	  for (nv = nval, at = rl_completer_word_break_characters; *at; )
-	    if (*at != '@')
-	      *nv++ = *at++;
-	    else
-	      at++;
-	  *nv = '\0';
-	}
-      else
-	{
-	  nval[0] = '@';
-	  strcpy (nval + 1, rl_completer_word_break_characters);
-        }
-
-      free ((void *)rl_completer_word_break_characters);
-      rl_completer_word_break_characters = nval;
-    }
-
-  return (old_value);
 }
 
 /* Called once from parse.y if we are going to use readline. */
@@ -648,10 +529,42 @@ initialize_readline (void)
   bash_readline_initialized = 1;
 }
 
-void
-bashline_reinitialize (void)
+/* Read a command line, for parse.y. */
+char *
+bashline_read_command (const char *prompt)
 {
-  bash_readline_initialized = 0;
+  SigHandler *old_sigint;
+  char *line;
+
+  if (bash_readline_initialized == 0)
+    initialize_readline ();
+
+  old_sigint = IMPOSSIBLE_TRAP_HANDLER;
+  if (signal_is_ignored (SIGINT) == 0)
+    {
+      rl_clear_signals ();		/* reset to known state, usually a no-op */
+      old_sigint = (SigHandler *)set_signal_handler (SIGINT, sigint_sighandler);
+    }
+
+  sh_unset_nodelay_mode (fileno (rl_instream));	/* just in case */
+  line = readline (prompt);
+
+  CHECK_TERMSIG;
+  if (signal_is_ignored (SIGINT) == 0)
+    {
+      if (old_sigint != IMPOSSIBLE_TRAP_HANDLER)
+	set_signal_handler (SIGINT, old_sigint);
+    }
+
+  return (line);
+}
+
+/* Clean up the terminal if we are in a state where it's been modified. */
+void
+bashline_restore_terminal (void)
+{
+  if (bash_readline_initialized && RL_ISSTATE (RL_STATE_TERMPREPPED) && rl_deprep_term_function)
+    (*rl_deprep_term_function) ();
 }
 
 void
@@ -756,8 +669,6 @@ static size_t hostname_list_size;
 /* The number of hostnames in the above list. */
 static size_t hostname_list_length;
 
-/* Whether or not HOSTNAME_LIST has been initialized. */
-int hostname_list_initialized = 0;
 
 /* Initialize the hostname completion table. */
 static void
@@ -5021,5 +4932,205 @@ bash_event_hook (void)
   check_signals_and_traps ();	/* XXX */
   return 0;
 }
+
+/* **************************************************************** */
+/*								    */
+/*			  The read builtin's -e			    */
+/*								    */
+/* **************************************************************** */
+
+/* What bashline_begin_read changes, for bashline_end_read. */
+struct read_state {
+  FILE *instream;
+  int num_chars_to_read;
+  rl_completion_func_t *attempted_completion_function;
+  int delim;		/* -1: the key bindings are as they were */
+  KEYMAP_ENTRY delim_key, newline_key;
+};
+
+static rl_hook_func_t *old_startup_hook;
+static char *deftext;
+
+/* Prepare to read from IN, if that is not null, NCHARS characters, if that is
+   not 0, or up to DELIM, if that is not negative. */
+void *
+bashline_begin_read (FILE *in, int nchars, int delim)
+{
+  struct read_state *old;
+  Keymap cmap;
+
+  if (bash_readline_initialized == 0)
+    initialize_readline ();
+
+  old = (struct read_state *)xmalloc (sizeof (struct read_state));
+
+  old->instream = in ? rl_instream : 0;
+  if (in)
+    rl_instream = in;
+
+  old->num_chars_to_read = rl_num_chars_to_read;
+  if (nchars > 0)
+    rl_num_chars_to_read = nchars;
+
+  old->attempted_completion_function = rl_attempted_completion_function;
+
+  old->delim = delim;
+  if (delim != '\n')
+    {
+      cmap = rl_get_keymap ();
+
+      /* Save the old newline binding and change it to self-insert */
+      old->newline_key = cmap[RETURN];
+      cmap[RETURN].type = ISFUNC;
+      cmap[RETURN].function = rl_insert;
+
+      /* Save any binding to the delimiter and bind the delimiter to accept-line */
+      if (delim >= 0)
+	{
+	  old->delim_key = cmap[delim];
+	  cmap[delim].type = ISFUNC;
+	  cmap[delim].function = rl_newline;
+	}
+    }
+
+  return old;
+}
+
+void
+bashline_end_read (void *state)
+{
+  struct read_state *old;
+  Keymap cmap;
+
+  old = (struct read_state *)state;
+
+  if (old->delim != '\n')
+    {
+      cmap = rl_get_keymap ();
+      if (old->delim >= 0)
+	cmap[old->delim] = old->delim_key;
+      cmap[RETURN] = old->newline_key;
+    }
+
+  rl_attempted_completion_function = old->attempted_completion_function;
+  bashline_reset_event_hook ();
+  rl_num_chars_to_read = old->num_chars_to_read;
+
+  if (old->instream)
+    {
+      fclose (rl_instream);
+      rl_instream = old->instream;
+    }
+
+  free (old);
+}
+
+static int
+set_itext (void)
+{
+  int r1, r2;
+
+  r1 = r2 = 0;
+  if (old_startup_hook)
+    r1 = (*old_startup_hook) ();
+  if (deftext)
+    {
+      r2 = rl_insert_text (deftext);
+      deftext = (char *)NULL;
+      rl_startup_hook = old_startup_hook;
+      old_startup_hook = (rl_hook_func_t *)NULL;
+    }
+  return (r1 || r2);
+}
+
+char *
+bashline_read_line (char *p, char *itext, int delim, int keep_completion_func)
+{
+  rl_completion_func_t *old_attempted_completion_function;
+  char *ret;
+  size_t len;
+
+  old_attempted_completion_function = rl_attempted_completion_function;
+  /* If we don't indicate that we want to keep the attempted completion
+     function, reset it so we use the default readline word completion. */
+  if (keep_completion_func == 0)
+    rl_attempted_completion_function = (rl_completion_func_t *)NULL;
+  bashline_set_event_hook ();
+  if (itext)
+    {
+      old_startup_hook = rl_startup_hook;
+      rl_startup_hook = set_itext;
+      deftext = itext;
+    }
+
+  ret = readline (p);
+
+  if (keep_completion_func == 0)
+    rl_attempted_completion_function = old_attempted_completion_function;
+  bashline_reset_event_hook ();
+
+  if (ret == 0)
+    {
+      if (RL_ISSTATE (RL_STATE_TIMEOUT))
+	{
+	  /* simulate receiving SIGALRM */
+	  if (read_timeout)
+	    read_timeout->alrmflag = 1;
+	  check_read_timeout ();
+	}
+      return ret;
+    }
+
+  len = strlen (ret);
+  ret = (char *)xrealloc (ret, len + 2);
+  if (delim > 0)
+    ret[len++] = delim;
+  ret[len] = '\0';
+  return ret;
+}
+
+/* **************************************************************** */
+/*								    */
+/*			  What the shell uses			    */
+/*								    */
+/* **************************************************************** */
+
+const struct line_editor bash_line_editor = {
+  .state = &rl_readline_state,
+  .done = &rl_done,
+  .dispatching = &rl_dispatching,
+  .editing_mode = &rl_editing_mode,
+  .prefer_env_winsize = &rl_prefer_env_winsize,
+  .word_breaks = &rl_completer_word_break_characters,
+  .special_prefixes = &rl_special_prefixes,
+
+  .variable_bind = rl_variable_bind,
+  .reset_terminal = rl_reset_terminal,
+  .set_screen_size = rl_set_screen_size,
+  .reset_screen_size = rl_reset_screen_size,
+  .cleanup_after_signal = rl_cleanup_after_signal,
+  .set_timeout = rl_set_timeout,
+
+  .read_command = bashline_read_command,
+  .re_edit = bash_re_edit,
+  .posix_mode = posix_readline_initialize,
+  .reset = bashline_reset,
+  .set_event_hook = bashline_set_event_hook,
+  .restore_terminal = bashline_restore_terminal,
+  .set_directory_hook = set_directory_hook,
+  .clear_hostname_list = clear_hostname_list,
+
+  .begin_read = bashline_begin_read,
+  .read_line = bashline_read_line,
+  .end_read = bashline_end_read,
+
+  .bind = bind_builtin,
+#if defined (PROGRAMMABLE_COMPLETION)
+  .completions_changed = pcomp_names_changed,
+  .complete = complete_builtin,
+  .compgen = compgen_builtin,
+  .compopt = compopt_builtin,
+#endif
+};
 
 #endif /* READLINE */

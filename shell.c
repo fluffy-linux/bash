@@ -83,7 +83,6 @@ extern int get_tty_state (void);
 #endif
 
 #if defined (READLINE)
-#  include <readline/readline.h>
 #  include "bashline.h"
 #endif
 
@@ -990,8 +989,8 @@ exit_shell (int s)
 
   /* Clean up the terminal if we are in a state where it's been modified. */
 #if defined (READLINE)
-  if (bash_readline_initialized && RL_ISSTATE (RL_STATE_TERMPREPPED) && rl_deprep_term_function)
-    (*rl_deprep_term_function) ();
+  if (line_editor)
+    (*line_editor->restore_terminal) ();
 #endif
   if (read_tty_modified ())
     read_tty_cleanup ();
@@ -1748,6 +1747,12 @@ set_bash_input (void)
     sh_unset_nodelay_mode (default_buffered_input);
   else
     sh_unset_nodelay_mode (fileno (stdin));
+
+#if defined (READLINE)
+  /* This sets no_line_editing if there is no line editor. */
+  if (interactive && no_line_editing == 0)
+    load_line_editor ();
+#endif
 
   /* with_input_from_stdin really means `with_input_from_readline' */
   if (interactive && no_line_editing == 0)

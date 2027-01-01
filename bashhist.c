@@ -57,7 +57,6 @@
 
 #if defined (READLINE)
 #  include "bashline.h"
-extern int rl_done, rl_dispatching;	/* should really include readline.h */
 #endif
 
 #ifndef HISTSIZE_DEFAULT
@@ -534,8 +533,8 @@ maybe_save_shell_history (void)
 static void
 re_edit (char *text)
 {
-  if (bash_input.type == st_stdin)
-    bash_re_edit (text);
+  if (line_editor && bash_input.type == st_stdin)
+    (*line_editor->re_edit) (text);
 }
 #endif /* READLINE */
 
@@ -604,7 +603,7 @@ pre_process_line (char *line, int print_changes, int addit)
 	  if (expanded < 0 || expanded == 2)	/* 2 == print only */
 	    {
 #    if defined (READLINE)
-	      if (expanded == 2 && rl_dispatching == 0 && *history_value)
+	      if (expanded == 2 && (line_editor == 0 || *line_editor->dispatching == 0) && *history_value)
 #    else	      
 	      if (expanded == 2 && *history_value)
 #    endif /* !READLINE */
@@ -615,7 +614,7 @@ pre_process_line (char *line, int print_changes, int addit)
 #    if defined (READLINE)
 	      /* New hack.  We can allow the user to edit the
 		 failed history expansion. */
-	      if (history_reediting && expanded < 0 && rl_done)
+	      if (history_reediting && expanded < 0 && line_editor && *line_editor->done)
 		re_edit (line);
 #    endif /* READLINE */
 	      return ((char *)NULL);

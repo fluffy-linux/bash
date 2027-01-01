@@ -148,7 +148,7 @@ add_alias (const char *name, const char *value)
       elt = hash_insert (savestring (name), aliases, HASH_NOSRCH);
       elt->data = temp;
 #if defined (PROGRAMMABLE_COMPLETION)
-      set_itemlist_dirty (&it_aliases);
+      completions_changed (CA_ALIAS);
 #endif
     }
 }
@@ -187,7 +187,7 @@ remove_alias (const char *name)
       free (elt->key);		/* alias name */
       free (elt);		/* XXX */
 #if defined (PROGRAMMABLE_COMPLETION)
-      set_itemlist_dirty (&it_aliases);
+      completions_changed (CA_ALIAS);
 #endif
       return (aliases->nentries);
     }
@@ -205,7 +205,7 @@ delete_all_aliases (void)
   hash_dispose (aliases);
   aliases = (HASH_TABLE *)NULL;
 #if defined (PROGRAMMABLE_COMPLETION)
-  set_itemlist_dirty (&it_aliases);
+  completions_changed (CA_ALIAS);
 #endif
 }
 

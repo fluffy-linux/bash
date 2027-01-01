@@ -614,11 +614,11 @@ trap_handler (int sig)
 	 finish executing, so if this interrupted character input we can get
 	 quick response. */
 #if 1
-      if (RL_ISSTATE (RL_STATE_SIGHANDLER))
+      if (LINE_EDITOR_ISSTATE (RL_STATE_SIGHANDLER))
 #else
-      if (RL_ISSTATE (RL_STATE_SIGHANDLER) || RL_ISSTATE (RL_STATE_TERMPREPPED))
+      if (LINE_EDITOR_ISSTATE (RL_STATE_SIGHANDLER) || LINE_EDITOR_ISSTATE (RL_STATE_TERMPREPPED))
 #endif
-        bashline_set_event_hook ();
+        (*line_editor->set_event_hook) ();
 #endif
 
       errno = oerrno;

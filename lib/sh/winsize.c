@@ -67,10 +67,8 @@ extern int shell_tty;
 #if defined (READLINE)
 /* Let's not call readline, forcing readline to initialize the termcap/terminfo
    variables it needs, unless we have to. */
-extern int interactive_shell;
-extern int no_line_editing;
-extern int bash_readline_initialized;
-extern void rl_set_screen_size (int, int);
+#include <shell.h>
+#include <bashline.h>
 #endif
 extern void sh_set_lines_and_columns (int, int);
 
@@ -99,8 +97,8 @@ get_new_window_size (int from_sig, int *rp, int *cp)
     {
       sh_set_lines_and_columns (win.ws_row, win.ws_col);
 #if defined (READLINE)
-      if ((interactive_shell && no_line_editing == 0) || bash_readline_initialized)
-	rl_set_screen_size (win.ws_row, win.ws_col);
+      if (line_editor && ((interactive_shell && no_line_editing == 0) || bash_readline_initialized))
+	(*line_editor->set_screen_size) (win.ws_row, win.ws_col);
 #endif
       if (rp)
 	*rp = win.ws_row;

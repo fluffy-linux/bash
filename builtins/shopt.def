@@ -738,7 +738,8 @@ set_compatibility_opts (void)
 static int
 shopt_set_complete_direxpand (char *option_name, int mode)
 {
-  set_directory_hook ();
+  if (line_editor)
+    (*line_editor->set_directory_hook) ();
   return 0;
 }
 #endif

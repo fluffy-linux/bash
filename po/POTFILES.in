@@ -4,6 +4,7 @@
 arrayfunc.c
 bashhist.c
 bashline.c
+bashlineload.c
 braces.c
 builtins/alias.def
 builtins/bind.def

@@ -98,6 +98,7 @@ execute_cmd.c	f
 findcmd.c	f
 redir.c		f
 bashline.c	f
+bashlineload.c	f
 braces.c	f
 bracecomp.c	f
 nojobs.c	f

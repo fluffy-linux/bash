@@ -23,6 +23,50 @@
 
 #include "stdc.h"
 
+/* What the library with line editing and completion gives the shell, and the
+   shell uses of readline (bashlineload.c). */
+struct line_editor {
+  /* readline's variables */
+  const unsigned long *state;
+  const int *done, *dispatching, *editing_mode;
+  int *prefer_env_winsize;
+  const char **word_breaks, **special_prefixes;
+
+  /* readline's functions */
+  int (*variable_bind) (const char *, const char *);
+  int (*reset_terminal) (const char *);
+  void (*set_screen_size) (int, int);
+  void (*reset_screen_size) (void);
+  void (*cleanup_after_signal) (void);
+  int (*set_timeout) (unsigned int, unsigned int);
+
+  /* Reading the shell's commands */
+  char *(*read_command) (const char *);
+  int (*re_edit) (const char *);
+  void (*posix_mode) (int);
+  void (*reset) (void);
+  void (*set_event_hook) (void);
+  void (*restore_terminal) (void);
+  void (*set_directory_hook) (void);
+  void (*clear_hostname_list) (void);
+
+  /* read -e */
+  void *(*begin_read) (FILE *, int, int);
+  char *(*read_line) (char *, char *, int, int);
+  void (*end_read) (void *);
+
+  /* Programmable completion, and the builtins */
+  void (*completions_changed) (unsigned long);
+  sh_builtin_func_t *bind, *complete, *compgen, *compopt;
+};
+
+extern const struct line_editor *line_editor;
+
+extern int load_line_editor (void);
+
+/* RL_ISSTATE, where there may be no readline */
+#define LINE_EDITOR_ISSTATE(x)	(line_editor && (*line_editor->state & (x)))
+
 extern int bash_readline_initialized;
 extern int hostname_list_initialized;
 
@@ -34,6 +78,8 @@ extern int dircomplete_spelling;
 extern int dircomplete_expand;
 extern int dircomplete_expand_relpath;
 extern int complete_fullquote;
+
+extern const char **completer_word_breaks;
 
 extern void posix_readline_initialize (int);
 extern void reset_completer_word_break_chars (void);
@@ -68,5 +114,12 @@ extern void clear_hostname_list (void);
 
 extern char **bash_directory_completion_matches (const char *);
 extern char *bash_dequote_text (const char *);
+
+extern char *bashline_read_command (const char *);
+extern void bashline_restore_terminal (void);
+
+extern void *bashline_begin_read (FILE *, int, int);
+extern char *bashline_read_line (char *, char *, int, int);
+extern void bashline_end_read (void *);
 
 #endif /* _BASHLINE_H_ */

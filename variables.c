@@ -65,10 +65,8 @@
 
 #if defined (READLINE)
 #  include "bashline.h"
-#  include <readline/readline.h>
-#else
-#  include <tilde/tilde.h>
 #endif
+#include <tilde/tilde.h>
 
 #if defined (HISTORY)
 #  include "bashhist.h"
@@ -687,8 +685,8 @@ initialize_shell_variables (char **env, int privmode)
   /* POSIXLY_CORRECT will be 1 here if the shell was compiled
      -DSTRICT_POSIX or if POSIXLY_CORRECT was supplied in the shell's
      environment */
-  if (interactive_shell && posixly_correct && no_line_editing == 0)
-    rl_prefer_env_winsize = 1;
+  if (interactive_shell && posixly_correct && no_line_editing == 0 && line_editor)
+    *line_editor->prefer_env_winsize = 1;
 #endif /* READLINE && STRICT_POSIX */
 
   /* Get the user's real and effective user ids. */
@@ -1587,22 +1585,20 @@ static SHELL_VAR *
 get_comp_wordbreaks (SHELL_VAR *var)
 {
   /* If we don't have anything yet, assign a default value. */
-  if (rl_completer_word_break_characters == 0 && bash_readline_initialized == 0)
-    enable_hostname_completion (perform_hostname_completion);
+  if (*completer_word_breaks == 0)
+    reset_completer_word_break_chars ();
 
-  return (set_string_value (var, rl_completer_word_break_characters, 0));
+  return (set_string_value (var, *completer_word_breaks, 0));
 }
 
-/* When this function returns, rl_completer_word_break_characters points to
+/* When this function returns, *completer_word_breaks points to
    malloced memory. */
 static SHELL_VAR *
 assign_comp_wordbreaks (SHELL_VAR *self, char *value, arrayind_t unused, char *key)
 {
-  if (rl_completer_word_break_characters &&
-      rl_completer_word_break_characters != rl_basic_word_break_characters)
-    free ((void *)rl_completer_word_break_characters);
+  free ((void *)*completer_word_breaks);
 
-  rl_completer_word_break_characters = savestring (value);
+  *completer_word_breaks = savestring (value);
   return self;
 }
 #endif /* READLINE */
@@ -3486,7 +3482,7 @@ bind_function (const char *name, COMMAND *value)
     array_needs_making = 1;
 
 #if defined (PROGRAMMABLE_COMPLETION)
-  set_itemlist_dirty (&it_functions);
+  completions_changed (CA_FUNCTION);
 #endif
 
   return (entry);
@@ -3889,7 +3885,7 @@ unbind_func (const char *name)
     return -1;
 
 #if defined (PROGRAMMABLE_COMPLETION)
-  set_itemlist_dirty (&it_functions);
+  completions_changed (CA_FUNCTION);
 #endif
 
   func = (SHELL_VAR *)elt->data;
@@ -5995,8 +5991,8 @@ sv_comp_wordbreaks (const char *name)
 void
 sv_terminal (const char *name)
 {
-  if (interactive_shell && no_line_editing == 0)
-    rl_reset_terminal (get_string_value ("TERM"));
+  if (interactive_shell && no_line_editing == 0 && line_editor)
+    (*line_editor->reset_terminal) (get_string_value ("TERM"));
 }
 
 void
@@ -6005,8 +6001,8 @@ sv_hostfile (const char *name)
   SHELL_VAR *v;
 
   v = find_variable (name);
-  if (v == 0)
-    clear_hostname_list ();
+  if (v == 0 && line_editor)
+    (*line_editor->clear_hostname_list) ();
   else
     hostname_list_initialized = 0;
 }
@@ -6022,12 +6018,12 @@ sv_winsize (const char *name)
   intmax_t xd;
   int d;
 
-  if (posixly_correct == 0 || interactive_shell == 0 || no_line_editing)
+  if (posixly_correct == 0 || interactive_shell == 0 || no_line_editing || line_editor == 0)
     return;
 
   v = find_variable (name);
   if (v == 0 || var_isset (v) == 0)
-    rl_reset_screen_size ();
+    (*line_editor->reset_screen_size) ();
   else
     {
       if (valid_number (value_cell (v), &xd) == 0)
@@ -6035,9 +6031,9 @@ sv_winsize (const char *name)
       winsize_assignment = 1;
       d = xd;			/* truncate */
       if (name[0] == 'L')	/* LINES */
-	rl_set_screen_size (d, -1);
+	(*line_editor->set_screen_size) (d, -1);
       else			/* COLUMNS */
-	rl_set_screen_size (-1, d);
+	(*line_editor->set_screen_size) (-1, d);
       winsize_assignment = 0;
     }
 }
@@ -6262,8 +6258,8 @@ sv_strict_posix (const char *name)
   posixly_correct = var && var_isset (var);
   posix_initialize (posixly_correct);
 #if defined (READLINE)
-  if (interactive_shell)
-    posix_readline_initialize (posixly_correct);
+  if (interactive_shell && line_editor)
+    (*line_editor->posix_mode) (posixly_correct);
 #endif /* READLINE */
   set_shellopts ();	/* make sure `posix' is/is not in $SHELLOPTS */
 }
